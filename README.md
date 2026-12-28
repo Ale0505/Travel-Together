@@ -1,55 +1,77 @@
-# Travel Together — prototipo 1
+# Travel Together · GitHub Pages + Supabase
 
-Aplicación web independiente y responsive para planificar viajes entre dos personas. No contiene viajes ni datos de ejemplo. Crea un viaje desde la pantalla inicial.
+Aplicación web en español para planificar viajes entre dos personas. No contiene viajes de ejemplo. Conserva el diseño y animaciones de la versión anterior, con campos de texto adaptados a iPhone (16 px, sin desactivar el zoom manual).
 
-## Abrir
+## 1. Crear el proyecto de Supabase
 
-Abre `index.html` en un navegador moderno. El prototipo no necesita instalación ni compilación. Para publicarlo en GitHub Pages, sube `index.html` al repositorio, habilita Pages desde la rama principal y abre la URL publicada. Las funciones principales no dependen de servicios externos.
+Crea un proyecto nuevo exclusivo para Travel Together (no uses el proyecto de ABYSS). Guarda su contraseña de base de datos en privado. No hace falta ninguna clave secreta en GitHub.
 
-## Actualización: selector de fotografías
+En el panel de Supabase:
+1. Ve a **SQL Editor → New query**.
+2. Abre el archivo `supabase/migrations/20261228000000_travel_together.sql` y copia todo su contenido.
+3. Pulsa **Run**. Hazlo una vez en el proyecto nuevo. Crea las tablas, las funciones RPC y los permisos privados por usuario/viaje, y habilita Realtime para los viajes.
 
-En los formularios de viajes y de ideas, pulsa **Buscar fotos**. Introduce el destino o lugar, selecciona una fotografía y guarda. La búsqueda usa Openverse (fotografías con licencia abierta) y Wikimedia Commons como respaldo, sin claves de API. Guarda la URL de la miniatura y los créditos del autor, fuente y licencia; revisa la licencia original si vas a reutilizar las fotos fuera de tu planificación personal. El buscador y las fotos remotas necesitan internet. Puedes igualmente subir una imagen propia o pegar su URL. No se incluyen viajes de ejemplo.
+## 2. Activar cuentas por correo
 
-## Actualización: notas de los lugares y comodidad en iPhone
+En **Authentication → Providers**, habilita Email. Recomendamos mantener la confirmación de correo activada. La recepción de correos de registro y recuperación depende de la configuración de envío de tu proyecto; para más uso configura un SMTP propio.
 
-En Inspiración, cada idea admite tres campos opcionales: motivo (por qué nos gusta), horario/mejor momento y detalles útiles (reservas, precios, recomendaciones, etc.). Se muestran en la ficha, al votar en Travel Match y los horarios también en el listado del mapa. Las notas guardadas en versiones anteriores se conservan como motivo. Los campos de texto, selectores y áreas de notas utilizan 16 px como mínimo en iOS/móviles para evitar el zoom automático de Safari al escribir, sin desactivar el zoom manual.
+En **Authentication → URL Configuration**:
+- **Site URL**: la dirección pública de GitHub Pages de Travel Together, por ejemplo `https://TU-USUARIO.github.io/TU-REPOSITORIO/` (cámbiala por la real).
+- En **Redirect URLs**, añade la misma dirección exacta. Si se usa otra ruta del repositorio (por ejemplo `index.html`) añade esa URL también; para permitir el retorno a la página con el código de invitación, puedes añadir una regla limitada a ese repositorio como `https://TU-USUARIO.github.io/TU-REPOSITORIO/**`. No uses un comodín global.
 
-## Actualización: resolver enlaces cortos de Booking
+## 3. Activar enlaces cortos de Booking
 
-La versión incluye una Edge Function de Supabase que convierte un enlace público `booking.com/Share-…` en la URL completa del alojamiento. Solo sigue redirecciones HTTPS de Booking.com, sin cargar la página del hotel ni consultar la API oficial. Conserva los parámetros de fechas y ocupación cuando están presentes y elimina el seguimiento. Los enlaces completos siguen funcionando sin configurar Supabase.
+En **Edge Functions**, crea una función llamada exactamente `booking-resolve` y pega el contenido de `supabase/functions/booking-resolve/index.ts`. Despliega la función. Alternativamente puedes desplegarla usando la CLI de Supabase, desde la raíz de este proyecto:
 
-### Activación (una vez)
+```bash
+supabase functions deploy booking-resolve --project-ref TU_PROJECT_REF
+```
 
-1. Crea o elige un proyecto de Supabase dedicado a Travel Together.
-2. En Edge Functions, crea/deploya una función llamada `booking-resolve`. Usa el código de `supabase/functions/booking-resolve/index.ts`. También puedes desplegarla con la CLI desde este proyecto: `supabase functions deploy booking-resolve --project-ref TU_PROJECT_REF`. La configuración incluida mantiene `verify_jwt = true`.
-3. En Project Settings → API Keys, copia la URL del proyecto y la clave **publishable** (o la antigua clave **anon**). No copies nunca la clave secreta ni service_role.
-4. Abre Travel Together → Perfil/Configuración → Conexión de Booking. Introduce la URL y la clave pública. Guarda.
-5. En alojamiento, pega el enlace Share y pulsa Importar datos del enlace.
+La configuración incluida mantiene `verify_jwt = true`. La aplicación envía el token de sesión al resolver el enlace cuando estás conectado; entra a tu cuenta para usar esta función. Comprueba en tu proyecto que las solicitudes autenticadas funcionan.
 
-La aplicación guarda esta configuración por separado de las copias de seguridad de viajes. La función recibe exclusivamente enlaces de Booking y no accede a ninguna tabla ni sesión de usuario. Para este prototipo, la clave pública no identifica a una persona; la función no maneja datos privados. Cuando se implementen cuentas, se añadirá autenticación de usuario, límites de uso robustos y control de acceso antes de publicar para terceros. No se importan precios, fotos, valoraciones, disponibilidad o servicios sin la futura conexión oficial de Booking. Si Booking bloquea o no devuelve una redirección, se ofrece abrir el enlace y copiar la URL completa.
+Esta función solo sigue redirecciones públicas HTTPS de Booking.com para convertir un enlace `Share-…` en la URL completa de un alojamiento. La app extrae el nombre orientativo y las fechas/ocupación si figuran en la URL. No obtiene fotos, precios en directo, valoraciones, servicios ni disponibilidad de Booking: esos campos se introducen a mano. Si Booking no entrega una redirección válida, abre el enlace y copia la URL completa. La función no utiliza la API comercial de Booking.
 
-## Actualización: alojamientos y Booking.com
+## 4. Conectar el frontend y publicar en GitHub Pages
 
-Pega una URL HTTPS válida de Booking.com y pulsa **Importar datos del enlace**. El prototipo extrae únicamente los datos presentes en la propia URL: nombre orientativo del slug, fechas de entrada y salida, adultos y habitaciones. Los enlaces cortos de Booking se resuelven a través de la Edge Function cuando está configurada; sin ella, no contienen estos datos en la URL. Elimina algunos parámetros de seguimiento/sesión conocidos antes de guardar el enlace. El nombre orientativo se puede corregir.
+En el panel de Supabase, copia la **Project URL** (de forma `https://xxxx.supabase.co`) y la **Publishable key** (empieza por `sb_publishable_`) o la antigua clave pública **anon**.
 
-La ficha permite buscar o subir una fotografía, editar ubicación, precio total en euros, valoración de 0 a 10, tipo de habitación, servicios/notas y estado. El diseño ofrece una comparación de precio total, precio por noche, valoración, votos y estado. Cada perfil local puede elegir un favorito; cuando coinciden, se señala Travel Match. El módulo Travel Match también enlaza a las votaciones de alojamientos.
+**Esta versión ya incluye la URL y la clave pública de tu proyecto Travel Together en `config.js`.** No necesitas editarlo. Si cambias de proyecto, edita `config.js` con los datos públicos del nuevo proyecto:
 
-**Presupuesto:** las opciones con estado «Por valorar» no se suman hasta que se marquen «Seleccionado» o «Reservado». Los alojamientos creados con versiones anteriores se consideran seleccionados, para mantener el cálculo previo.
+```js
+window.TRAVEL_TOGETHER_CONFIG = {
+  projectURL: 'https://TU-PROYECTO.supabase.co',
+  key: 'TU-CLAVE-PUBLICA'
+};
+```
 
-No se consultan datos reales de inventario, fotografías, valoraciones ni precios de Booking en esta versión. Los datos no incluidos en la URL son manuales. En una fase posterior, una función de Supabase con autenticación podrá recibir una URL sanitizada, resolver el alojamiento con la API autorizada de Booking y devolver nombre, ubicación, imágenes y valoración; los endpoints de disponibilidad/precio se consultarán por fechas y ocupación. Mantener el token y X-Affiliate-Id exclusivamente como secretos del backend, no en GitHub. No hay credenciales en este código.
+Nunca uses una clave secret, service_role ni la contraseña de la base de datos. Una clave publishable o anon es pública por diseño; las políticas de acceso y funciones del backend protegen los datos.
 
-## Disponible en esta versión
+Sube al repositorio todos los archivos del ZIP conservando sus rutas. En GitHub Settings → Pages, publica desde la rama principal y raíz del repositorio (o tu configuración existente). No necesitas ejecutar Node para publicar esta app. El frontend usa la biblioteca Supabase JS por CDN. Abre la URL HTTPS publicada.
 
-- Crear, modificar y eliminar viajes; foto de portada y fechas opcionales.
-- Inspiración con búsqueda integrada de imágenes, fotos propias, enlaces, notas y categorías.
-- Travel Match con voto independiente de los dos perfiles simulados en el mismo dispositivo.
-- Mapa: enlaces de Google Maps y visualización inicial de coordenadas vía OpenStreetMap si hay conexión a internet.
-- Transporte, alojamiento con comparador y Travel Match, itinerario y presupuesto (solo se suman los alojamientos seleccionados o reservados).
-- Comentarios, registro de actividad, modo oscuro, configuración y exportación/importación JSON.
-- Animaciones de interfaz y navegación adaptada a móvil/ordenador.
+Si aún no configuras el archivo, la app seguirá funcionando en local. También puedes probar la conexión manualmente mediante **Perfil → Supabase · Cuentas y Booking → Conectar**, pero para que el enlace de invitación funcione en el móvil de otra persona sin configurar nada, publica `config.js` con los datos públicos correctos.
 
-## Próxima fase
+## 5. Uso compartido
 
-Conectar Supabase Auth, tablas de viajes y participantes, invitaciones seguras, base de datos con RLS, Storage para portadas e imágenes, suscripciones Realtime, notificaciones y recuperación de metadatos de enlaces. Esta versión guarda el estado local bajo `travel-together-v1` y **no** sincroniza ni envía invitaciones reales. El perfil compañero solo simula la colaboración en local. El asistente IA queda deliberadamente fuera de esta versión. Los mapas externos requieren conexión y las fotos URL dependen de su servidor. Para facilitar las pruebas, el perfil inicial puede editarse desde Configuración.
+1. Crea y confirma tu cuenta, o inicia sesión.
+2. Crea un viaje.
+3. Desde el viaje, pulsa la opción para invitar y copia el enlace.
+4. La otra persona abre el enlace en su móvil, crea su propia cuenta o inicia sesión, y se incorpora al viaje. El enlace caduca a los siete días y solo admite una incorporación por invitación. Cada viaje admite dos participantes.
+5. Cada uno puede editar el viaje y votar desde su propia cuenta. Los cambios se guardan en la nube y se sincronizan entre dispositivos. El propietario puede eliminar el viaje; su compañero puede abandonarlo.
 
-El archivo está autocontenido (HTML, CSS y JavaScript), sin dependencias de compilación. No contiene credenciales ni claves.
+Los viajes de modo local permanecen separados de los viajes de cuenta. Para subir los que ya hayas creado, usa **Perfil → Importar viajes locales**. Se copian sin sustituir otros viajes de la cuenta. Los votos simulados del compañero no se importan. Los comentarios importados conservan su contenido, pero pasan a identificarse con la cuenta que los importa.
+
+Los cambios en distintos campos se combinan usando revisiones de documento. En una edición simultánea del mismo campo se conserva la última edición aplicada; la eliminación de un elemento prevalece frente a su edición. Se usa Realtime y una consulta periódica como respaldo. Las imágenes subidas se guardan comprimidas dentro del viaje; cada documento de viaje tiene un límite de 8 MiB. Todavía no se utiliza Supabase Storage.
+
+## 6. Funciones existentes
+
+- Inspiración, fotos de Openverse/Wikimedia, imágenes propias y enlaces. El buscador guarda los créditos de fuente/licencia.
+- Notas de los sitios: motivo, horarios y detalles útiles.
+- Travel Match, mapa, transportes, alojamientos y comparación de opciones, itinerario, presupuesto, comentarios y actividad.
+- Los alojamientos «Por valorar» no se suman al presupuesto hasta marcarlos «Seleccionado» o «Reservado».
+- Modo local disponible sin cuenta, con datos guardados en el navegador. Los servicios externos necesitan conexión.
+
+## 7. Comprobaciones y alcance
+
+Se ha ejecutado la migración en PostgreSQL local (PGlite) con roles y usuarios simulados, comprobando creación, invitación, acceso privado, revisión de documento, protección de votos y eliminación/abandono. Se han comprobado también las operaciones principales del frontend con un backend simulado.
+
+Pendiente después de crear el proyecto: desplegar la migración y la función, confirmar el envío real de emails, probar el enlace entre dos cuentas reales y verificar en iPhone. No se incluye ninguna credencial ni se ha conectado un proyecto real.
