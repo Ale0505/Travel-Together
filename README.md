@@ -75,3 +75,24 @@ Los cambios en distintos campos se combinan usando revisiones de documento. En u
 Se ha ejecutado la migración en PostgreSQL local (PGlite) con roles y usuarios simulados, comprobando creación, invitación, acceso privado, revisión de documento, protección de votos y eliminación/abandono. Se han comprobado también las operaciones principales del frontend con un backend simulado.
 
 Pendiente después de crear el proyecto: desplegar la migración y la función, confirmar el envío real de emails, probar el enlace entre dos cuentas reales y verificar en iPhone. No se incluye ninguna credencial ni se ha conectado un proyecto real.
+
+
+## Actualización visual · Monograma TT
+
+Esta revisión incorpora el logo elegido en la cabecera, el menú lateral, el acceso a la cuenta y los iconos de navegador e instalación. No modifica la base de datos, permisos, configuración de cuentas ni Booking.
+
+**Para actualizar la web existente, sube `index.html`, `manifest.webmanifest` y los cuatro archivos PNG que empiezan por `tt-` a la raíz del mismo repositorio GitHub.** Todos van junto a `index.html`, sin crear carpetas nuevas. `config.js` ya está configurado y no ha cambiado. No ejecutes otra vez la migración SQL ni cambies las claves por esta actualización. 
+
+En iPhone: abre la web publicada en Safari, pulsa Compartir → Añadir a pantalla de inicio. Si ya tenías el acceso anterior, puedes quitar solo ese icono y volver a añadir la web (no borres los datos de Safari). El icono está preparado para iOS y las plataformas que admitan el manifiesto web. No se ha añadido un service worker ni funcionamiento completo sin conexión.
+
+## Actualización del mapa interactivo
+
+El mapa usa Leaflet 1.9.4 con teselas de OpenStreetMap y búsqueda por nombre mediante el geocodificador público Photon (Komoot). Necesita internet, no requiere claves nuevas. Los servicios públicos son adecuados para uso personal de bajo volumen; su disponibilidad no está garantizada. Las solicitudes se limitan y cachean localmente; no se envían notas ni datos de cuenta a los servicios cartográficos.
+
+- El destino aparece por nombre, incluso cuando aún no hay coordenadas guardadas.
+- Busca lugares, añade un resultado o marca un punto directamente en el mapa.
+- Selecciona un emoji, categoría, o escribe uno propio al añadir o editar un lugar.
+- Los lugares antiguos sin coordenadas se buscan de forma progresiva (hasta ocho por visita al mapa). Las coincidencias sugeridas se distinguen y se pueden confirmar para guardar sus coordenadas compartidas. Las coincidencias pueden ser ambiguas; comprueba el sitio antes de confirmarlo.
+- Puedes mover un marcador desde su ficha y guardar las nuevas coordenadas.
+- Los emojis y las coordenadas confirmadas se conservan dentro del documento de viaje existente, sincronizado por Supabase; no se necesita ninguna migración SQL.
+- Se conserva el logo TT de la versión anterior. Sube `index.html`, `config.js`, `manifest.webmanifest` y los cuatro PNG `tt-*.png` a la raíz del repositorio. No hay que cambiar la base de datos ni Brevo.
