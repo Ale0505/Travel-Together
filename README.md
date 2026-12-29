@@ -96,3 +96,7 @@ El mapa usa Leaflet 1.9.4 con teselas de OpenStreetMap y búsqueda por nombre me
 - Puedes mover un marcador desde su ficha y guardar las nuevas coordenadas.
 - Los emojis y las coordenadas confirmadas se conservan dentro del documento de viaje existente, sincronizado por Supabase; no se necesita ninguna migración SQL.
 - Se conserva el logo TT de la versión anterior. Sube `index.html`, `config.js`, `manifest.webmanifest` y los cuatro PNG `tt-*.png` a la raíz del repositorio. No hay que cambiar la base de datos ni Brevo.
+
+## Actualización del menú móvil · TT Bounce
+
+El icono de la sección activa flota por encima de la barra y salta hacia la siguiente sección con un rebote suave. Conserva las secciones Mis viajes, Planificar, Actividad y Perfil, así como el botón de añadir. La animación solo se reproduce al cambiar de sección y respeta la opción de accesibilidad «Reducir movimiento». No modifica los datos, el mapa, el logo ni la conexión Supabase. Si ya subiste la actualización del mapa y el logo, solo tienes que sustituir `index.html`. Si no, sube todos los archivos de la raíz del ZIP (incluidos los PNG y el manifiesto). No es necesario volver a ejecutar SQL.

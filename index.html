@@ -153,6 +153,28 @@ html[data-theme=dark] .tt-interactive-map .leaflet-tile-pane{filter:brightness(.
  .map-place-actions .icon-btn,.map-mini-confirm{width:33px;height:33px;min-width:33px}
  .map-search-row>button{padding-inline:13px}
 }
+
+
+/* TT Bounce — mobile navigation, with a floating sage indicator.
+   Leave enough scroll room for the lifted icon and the iOS safe area. */
+@media(max-width:760px){
+  .main{padding-bottom:calc(145px + env(safe-area-inset-bottom))}
+  .bottom-nav{overflow:visible;gap:3px;padding:9px 10px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px #1523220a}
+  .bottom-nav .nav-destination{position:relative;min-width:0;min-height:48px;gap:4px;padding:5px 2px 6px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:color .18s ease}
+  .bottom-nav .nav-label{white-space:nowrap;line-height:1.2}
+  .bottom-nav .nav-destination.active:after{content:"";position:absolute;bottom:0;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--green)}
+  .bottom-nav .nav-bubble{position:absolute;left:50%;top:-53px;width:44px;height:44px;margin-left:-22px;border-radius:50%;display:grid;place-items:center;pointer-events:none;z-index:2;color:#fffefa;background:linear-gradient(145deg,#719b87,#365e51);border:1px solid #8eb6a4;box-shadow:0 6px 16px #284f4540,0 0 0 4px #7895851b;transform-origin:center 67%}
+  html[data-theme=dark] .bottom-nav .nav-bubble{color:#152322;background:linear-gradient(145deg,#b8d9cb,#8cb5a2);border-color:#d0e5d9;box-shadow:0 5px 18px #07191565,0 0 0 4px #9cc7b118}
+  .bottom-nav .nav-bubble .icon{width:24px;height:24px;stroke-width:1.9}
+  .bottom-nav .nav-destination>.icon,.bottom-nav .bottom-add>.icon{transition:transform .16s ease}
+  .bottom-nav .nav-destination:active>.icon,.bottom-nav .bottom-add:active>.icon{transform:scale(.88)}
+  .bottom-nav .bottom-add{touch-action:manipulation}
+  .bottom-nav .nav-bounce-fallback{animation:ttNavBounce .54s ease both}
+  .toast{bottom:calc(123px + env(safe-area-inset-bottom))}
+}
+@keyframes ttNavBounce{0%{transform:translateY(7px) scale(1.1,.9)}38%{transform:translateY(-21px) scale(.98,1.07)}69%{transform:translateY(5px) scale(1.12,.91)}84%{transform:translateY(-5px) scale(.98,1.04)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.bottom-nav .nav-destination:active>.icon,.bottom-nav .bottom-add:active>.icon{transform:none}}
+
 </style>
 <link rel="icon" type="image/png" sizes="64x64" href="tt-favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="tt-apple-touch-icon.png">
@@ -183,7 +205,34 @@ function brand(){return `<span class="brand-mark"><img src="tt-icon-192.png" wid
 function navButton(a,t,i,active=false){return `<button class="nav-btn ${active?'active':''}" data-action="${a}">${ic(i)}<span>${t}</span></button>`}
 function sidebar(){let t=trip();return `<aside class="sidebar"><button class="brand" data-action="home">${brand()}</button><div class="sidebar-nav"><div class="side-label">Tu espacio</div>${navButton('home','Mis viajes','suitcase',view==='home')}${navButton('all-activity','Actividad','bell',view==='activity')}${t?`<div class="side-label">Viaje actual</div><button class="side-trip" data-action="trip-overview"><span class="tile">${ic('pin')}</span><span style="min-width:0;text-align:left"><strong>${esc(t.title)}</strong><small>${esc(t.destination)}</small></span></button>${modules.map(([k,n,i])=>navButton('tab:'+k,n,i,view==='trip'&&tab===k)).join('')}`:''}</div><div class="sidebar-foot">${navButton('settings','Configuración','settings',view==='settings')}<div class="profile">${avatar(state.profile)}<span><strong>${esc(state.profile)}</strong><small>${cloud.active?'<span class="cloud-sync-text" id="cloud-status-live">'+esc(cloud.status)+'</span>':'Cuenta local'}</small></span>${iconbtn('theme',state.theme==='dark'?'sun':'moon','Cambiar tema')}</div></div></aside>`}
 function topbar(){let t=trip();return `<header class="topbar"><button class="mobile-brand" data-action="home">${brand()}</button><div class="crumb"><button data-action="home">Mis viajes</button>${view==='trip'&&t?`${ic('chevron')} <button data-action="trip-overview">${esc(t.title)}</button>${ic('chevron')} <b>${modules.find(m=>m[0]===tab)[1]}</b>`:view==='settings'?`${ic('chevron')} <b>Configuración</b>`:view==='activity'?`${ic('chevron')} <b>Actividad</b>`:''}</div><div class="top-actions">${iconbtn('theme',state.theme==='dark'?'sun':'moon','Cambiar tema')}${iconbtn('all-activity','bell','Actividad')}<div class="desktop-create">${btn('new-trip','Nuevo viaje')}</div></div></header>`}
-function bottomNav(){return `<nav class="bottom-nav" aria-label="Navegación"><button data-action="home" class="${view==='home'?'active':''}">${ic('suitcase')}<span>Mis viajes</span></button><button data-action="${trip()?'trip-overview':'new-trip'}" class="${view==='trip'?'active':''}">${ic('map')}<span>Planificar</span></button><button class="bottom-add" data-action="${view==='trip'?'quick-add':'new-trip'}" aria-label="Añadir">${ic('plus')}</button><button data-action="all-activity" class="${view==='activity'?'active':''}">${ic('bell')}<span>Actividad</span></button><button data-action="settings" class="${view==='settings'?'active':''}">${ic('user')}<span>Perfil</span></button></nav>`}
+// The mobile navigation keeps its original actions; the lifted mark is decorative.
+function bottomNavItem(key,action,label,icon){
+  const active=view===key;
+  return `<button type="button" class="nav-destination${active?' active':''}" data-nav-key="${key}" data-action="${action}"${active?' aria-current="page"':''}>${ic(icon)}<span class="nav-label">${label}</span>${active?`<span class="nav-bubble" aria-hidden="true">${ic(icon)}</span>`:''}</button>`;
+}
+function bottomNav(){return `<nav class="bottom-nav" aria-label="Navegación">${bottomNavItem('home','home','Mis viajes','suitcase')}${bottomNavItem('trip',trip()?'trip-overview':'new-trip','Planificar','map')}<button type="button" class="bottom-add" data-action="${view==='trip'?'quick-add':'new-trip'}" aria-label="Añadir">${ic('plus')}</button>${bottomNavItem('activity','all-activity','Actividad','bell')}${bottomNavItem('settings','settings','Perfil','user')}</nav>`}
+// Capture the current on-screen position before render replaces #app.
+function bottomNavSnapshot(){
+  const bubble=document.querySelector('.bottom-nav .nav-bubble');
+  if(!bubble||!bubble.getClientRects().length)return null;
+  const r=bubble.getBoundingClientRect();
+  return {key:bubble.parentElement.dataset.navKey,x:r.left+r.width/2,y:r.top+r.height/2};
+}
+function bottomNavMotion(previous){
+  const bubble=document.querySelector('.bottom-nav .nav-bubble');
+  if(!previous||!bubble||!bubble.getClientRects().length||previous.key===bubble.parentElement.dataset.navKey||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  const r=bubble.getBoundingClientRect(),dx=previous.x-r.left-r.width/2,dy=previous.y-r.top-r.height/2;
+  const lift=Math.min(25,Math.max(14,Math.abs(dx)*.10));
+  if(typeof bubble.animate!=='function'){bubble.classList.add('nav-bounce-fallback');return}
+  // A spring-like arc, a small landing squash and a final soft settling.
+  bubble.animate([
+    {transform:`translate3d(${dx}px,${dy}px,0) scale(.93,1.05)`,offset:0,easing:'cubic-bezier(.27,.75,.32,1)'},
+    {transform:`translate3d(${dx*.52}px,${dy*.52-lift}px,0) scale(1.02,1.07)`,offset:.40,easing:'cubic-bezier(.5,0,.68,1)'},
+    {transform:'translate3d(0,5px,0) scale(1.13,.91)',offset:.69,easing:'ease-out'},
+    {transform:'translate3d(0,-5px,0) scale(.98,1.04)',offset:.84,easing:'ease-in-out'},
+    {transform:'translate3d(0,0,0) scale(1)',offset:1}
+  ],{duration:540,fill:'none'});
+}
 function empty(icon,title,desc,action,text){return `<div class="card empty"><div class="stat-icon">${ic(icon)}</div><h3>${title}</h3><p>${desc}</p>${action?btn(action,text):''}</div>`}
 function header(title,desc,action='',label='',i='plus'){return `<div class="section-head"><div><h2 class="section-title">${esc(title)}</h2>${desc?`<p>${esc(desc)}</p>`:''}</div>${action?btn(action,label,i):''}</div>`}
 function tripCard(t){return `<button class="card trip-card" data-action="open-trip:${t.id}"><div class="trip-cover">${safeImg(t.cover)?`<img src="${esc(safeImg(t.cover))}" alt="Portada del viaje">`:ic('globe')}</div><div class="trip-body"><span class="chip">En planificación</span><h3>${esc(t.title)}</h3><div class="meta">${ic('pin')} ${esc(t.destination)}</div><div class="meta" style="margin-top:7px">${ic('calendar')} ${esc(dateRange(t))}</div>${photoCreditShort(t.coverMeta)}<div class="trip-bottom">${avatarPair(t)}<span class="muted" style="font-size:12px">${t.places.length} lugares ${ic('arrow')}</span></div></div></button>`}
@@ -302,7 +351,7 @@ function activity(t){return `${header('Actividad','Cambios y novedades de este v
 function allActivity(){return `<div class="section-head"><div><h1 class="page-title">Actividad</h1><p>Las novedades de todos vuestros viajes.</p></div></div>${activityList(state.trips.flatMap(t=>t.activity.map(x=>({...x,trip:t.title}))).sort((a,b)=>b.at.localeCompare(a.at)))}`}
 function settings(){return `<div class="section-head"><div><h1 class="page-title">Tu espacio</h1><p>Personaliza Travel Together y gestiona tu cuenta y tus viajes.</p></div></div><div class="two-col"><div class="card panel"><h3>Perfil y apariencia</h3><div class="settings-list"><div class="settings-row"><div><strong>${esc(state.profile)}</strong><small>Nombre visible</small></div>${btn('profile','Editar','edit','secondary small')}</div><div class="settings-row"><div><strong>Modo oscuro</strong><small>Personaliza la interfaz</small></div><button class="switch ${state.theme==='dark'?'on':''}" data-action="theme" role="switch" aria-checked="${state.theme==='dark'}" aria-label="Modo oscuro"></button></div></div></div><div class="card panel"><h3>Datos de la aplicación</h3><div class="settings-list"><div class="notice">${ic('info')} ${cloud.active?'Los viajes de tu cuenta se sincronizan en Supabase y solo son accesibles a sus participantes.':'Estás en modo local. Conecta Supabase para tener cuentas, invitaciones y viajes guardados en la nube.'}</div>${cloudSettingsRows()}<div class="settings-row"><div><strong>Exportar datos</strong><small>Copia de seguridad local</small></div>${iconbtn('export','download','Exportar')}</div><div class="settings-row"><div><strong>Importar copia</strong><small>Recuperar datos exportados</small></div>${iconbtn('import','upload','Importar')}</div></div></div></div>`}
 function tripContent(t){let r={overview,places,match,map,transport,lodging,itinerary,budget,comments,activity}[tab]||overview;return tripHeader(t)+r(t)}
-function render(){mapDestroy();document.documentElement.dataset.theme=state.theme;if(view==='auth'){document.documentElement.style.colorScheme=state.theme;$('#app').innerHTML=cloudAuthScreen();return}const main=view==='trip'&&trip()?tripContent(trip()):view==='activity'?allActivity():view==='settings'?settings():home();$('#app').innerHTML=`<div class="shell">${sidebar()}<div class="content">${topbar()}<main class="main" id="main">${main}</main></div>${bottomNav()}</div>`;document.documentElement.style.colorScheme=state.theme;document.querySelector('meta[name=theme-color]').content=state.theme==='dark'?'#152322':'#f4f4ed';if(view==='trip'&&tab==='map')mapMount()}
+function render(){const previousNav=bottomNavSnapshot();mapDestroy();document.documentElement.dataset.theme=state.theme;if(view==='auth'){document.documentElement.style.colorScheme=state.theme;$('#app').innerHTML=cloudAuthScreen();return}const main=view==='trip'&&trip()?tripContent(trip()):view==='activity'?allActivity():view==='settings'?settings():home();$('#app').innerHTML=`<div class="shell">${sidebar()}<div class="content">${topbar()}<main class="main" id="main">${main}</main></div>${bottomNav()}</div>`;document.documentElement.style.colorScheme=state.theme;document.querySelector('meta[name=theme-color]').content=state.theme==='dark'?'#152322':'#f4f4ed';bottomNavMotion(previousNav);if(view==='trip'&&tab==='map')mapMount()}
 const labelNames={places:'idea',transport:'trayecto',lodging:'estancia',itinerary:'plan',budget:'gasto',comments:'comentario'};
 function field(name,label,type='text',value='',placeholder='',required=false,attrs=''){return `<div class="field"><label for="f-${name}">${esc(label)}${required?' *':''}</label><input id="f-${name}" name="${name}" type="${type}" value="${esc(value)}" placeholder="${esc(placeholder)}" ${required?'required':''} ${attrs}></div>`}
 function area(name,label,value='',placeholder='',required=false){return `<div class="field"><label for="f-${name}">${esc(label)}${required?' *':''}</label><textarea id="f-${name}" name="${name}" placeholder="${esc(placeholder)}" ${required?'required':''}>${esc(value)}</textarea></div>`}
